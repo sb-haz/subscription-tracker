@@ -10,11 +10,14 @@ import SwiftUI
 struct AddSubscriptionView: View {
     @Environment(\.dismiss) var dismiss
     @ObservedObject var store: SubscriptionStore
-    
+
     @State private var name: String = ""
     @State private var startDate: Date = Date()
     @State private var monthlyPrice: String = ""
     @State private var category: String = ""
+    @State private var showingSuggestions = false
+    @State private var suggestions: [ServiceDefinition] = []
+    @FocusState private var nameFieldFocused: Bool
     
     var body: some View {
         NavigationView {
@@ -24,9 +27,42 @@ struct AddSubscriptionView: View {
                 Form {
                     Section(header: Text("Subscription Details")
                         .foregroundColor(.gray)) {
-                        TextField("Name", text: $name)
-                            .foregroundColor(.white)
-                        
+                        VStack(alignment: .leading, spacing: 0) {
+                            TextField("Name", text: $name)
+                                .foregroundColor(.white)
+                                .focused($nameFieldFocused)
+                                .onChange(of: name) { oldValue, newValue in
+                                    suggestions = ServiceDefinitions.search(query: newValue)
+                                    showingSuggestions = !suggestions.isEmpty && nameFieldFocused
+                                }
+                                .onChange(of: nameFieldFocused) { oldValue, newValue in
+                                    if newValue {
+                                        suggestions = ServiceDefinitions.search(query: name)
+                                        showingSuggestions = !suggestions.isEmpty
+                                    } else {
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                                            showingSuggestions = false
+                                        }
+                                    }
+                                }
+
+                            if showingSuggestions {
+                                VStack(spacing: 1) {
+                                    ForEach(suggestions, id: \.name) { service in
+                                        SuggestionRow(service: service) {
+                                            name = service.name
+                                            category = service.category
+                                            showingSuggestions = false
+                                            nameFieldFocused = false
+                                        }
+                                    }
+                                }
+                                .background(Color(red: 0.1, green: 0.1, blue: 0.1))
+                                .cornerRadius(8)
+                                .padding(.top, 4)
+                            }
+                        }
+
                         DatePicker("Start Date", selection: $startDate, displayedComponents: .date)
                             .foregroundColor(.white)
                         
@@ -75,16 +111,37 @@ struct AddSubscriptionView: View {
     
     private func saveSubscription() {
         guard let price = Double(monthlyPrice) else { return }
-        
+
         let subscription = Subscription(
             name: name,
             startDate: startDate,
             monthlyPrice: price,
             category: category
         )
-        
+
         store.addSubscription(subscription)
         dismiss()
+    }
+}
+
+struct SuggestionRow: View {
+    let service: ServiceDefinition
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack {
+                Text(service.name)
+                    .foregroundColor(.white)
+                Spacer()
+                Text(service.category)
+                    .font(.caption)
+                    .foregroundColor(.gray)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(Color(red: 0.1, green: 0.1, blue: 0.1))
+        }
     }
 }
 

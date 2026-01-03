@@ -18,7 +18,7 @@ struct CategorySelectorView: View {
                 store.setSelectedCategory("")
             }) {
                 HStack {
-                    Text("All Categories")
+                    Text("All")
                     if store.selectedCategory.isEmpty {
                         Image(systemName: "checkmark")
                     }
@@ -39,7 +39,7 @@ struct CategorySelectorView: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Text(store.selectedCategory.isEmpty ? "All Categories" : store.selectedCategory)
+                Text(store.selectedCategory.isEmpty ? "All" : store.selectedCategory)
                     .font(.caption)
                     .foregroundColor(.gray)
                 Image(systemName: "chevron.down")

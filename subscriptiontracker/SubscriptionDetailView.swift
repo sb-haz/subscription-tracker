@@ -13,6 +13,8 @@ struct SubscriptionDetailView: View {
     let subscriptionId: UUID
     @State private var showingEditView = false
     @State private var showingDeleteAlert = false
+    @State private var showingCancellationDatePicker = false
+    @State private var cancellationDate = Date()
     
     private var subscription: Subscription? {
         store.subscriptions.first { $0.id == subscriptionId }
@@ -199,13 +201,12 @@ struct SubscriptionDetailView: View {
                     VStack(spacing: 16) {
                         Button(action: {
                             if let sub = store.subscriptions.first(where: { $0.id == subscriptionId }) {
-                                let wasCancelled = sub.isCancelled
-                                store.toggleCancelled(for: sub)
-                                // If we just cancelled it, dismiss since it won't show in active list
-                                if !wasCancelled {
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                                        dismiss()
-                                    }
+                                if sub.isCancelled {
+                                    // Reactivate
+                                    store.toggleCancelled(for: sub, cancellationDate: nil)
+                                } else {
+                                    // Show date picker for cancellation
+                                    showingCancellationDatePicker = true
                                 }
                             }
                         }) {
@@ -255,6 +256,19 @@ struct SubscriptionDetailView: View {
                     }
                 } message: {
                     Text("Are you sure you want to delete \(subscription.name)? This action cannot be undone.")
+                }
+                .sheet(isPresented: $showingCancellationDatePicker) {
+                    CancellationDatePickerView(
+                        subscription: subscription,
+                        cancellationDate: $cancellationDate,
+                        store: store,
+                        onConfirm: {
+                            store.toggleCancelled(for: subscription, cancellationDate: cancellationDate)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                                dismiss()
+                            }
+                        }
+                    )
                 }
             } else {
                 Text("Subscription not found")
@@ -357,6 +371,68 @@ struct EditSubscriptionView: View {
         
         store.updateSubscription(updated)
         dismiss()
+    }
+}
+
+struct CancellationDatePickerView: View {
+    let subscription: Subscription
+    @Binding var cancellationDate: Date
+    @ObservedObject var store: SubscriptionStore
+    let onConfirm: () -> Void
+    @Environment(\.dismiss) var dismiss
+
+    var body: some View {
+        NavigationView {
+            ZStack {
+                Color.black.ignoresSafeArea()
+
+                VStack(spacing: 24) {
+                    Text("When did you cancel this subscription?")
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 40)
+
+                    DatePicker("Cancellation Date", selection: $cancellationDate, displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                        .colorScheme(.dark)
+                        .padding()
+                        .background(Color(red: 0.1, green: 0.1, blue: 0.1))
+                        .cornerRadius(12)
+                        .padding(.horizontal, 20)
+
+                    Spacer()
+
+                    Button {
+                        onConfirm()
+                        dismiss()
+                    } label: {
+                        Text("Confirm Cancellation")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(Color.red)
+                            .cornerRadius(12)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 40)
+                }
+            }
+            .preferredColorScheme(.dark)
+            .navigationTitle("Mark as Cancelled")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Color.black, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                    .foregroundColor(.white)
+                }
+            }
+        }
     }
 }
 

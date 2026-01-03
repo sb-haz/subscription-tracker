@@ -88,8 +88,8 @@ struct PricingView: View {
                                 .background(
                                     LinearGradient(
                                         colors: [
-                                            Color(red: 0.6, green: 0.3, blue: 0.9),
-                                            Color(red: 0.8, green: 0.4, blue: 0.6)
+                                            Color.black,
+                                            Color(red: 0.15, green: 0.05, blue: 0.2)
                                         ],
                                         startPoint: .leading,
                                         endPoint: .trailing

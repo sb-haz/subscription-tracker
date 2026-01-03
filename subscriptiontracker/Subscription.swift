@@ -14,14 +14,16 @@ struct Subscription: Identifiable, Codable {
     var monthlyPrice: Double
     var category: String
     var isCancelled: Bool
-    
-    init(id: UUID = UUID(), name: String, startDate: Date, monthlyPrice: Double, category: String, isCancelled: Bool = false) {
+    var cancellationDate: Date?
+
+    init(id: UUID = UUID(), name: String, startDate: Date, monthlyPrice: Double, category: String, isCancelled: Bool = false, cancellationDate: Date? = nil) {
         self.id = id
         self.name = name
         self.startDate = startDate
         self.monthlyPrice = monthlyPrice
         self.category = category
         self.isCancelled = isCancelled
+        self.cancellationDate = cancellationDate
     }
     
     var yearlyPrice: Double {

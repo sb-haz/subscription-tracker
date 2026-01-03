@@ -22,7 +22,12 @@ struct ContentView: View {
                 .tabItem {
                     Label("Analytics", systemImage: "chart.bar")
                 }
-            
+
+            CalendarView(store: store)
+                .tabItem {
+                    Label("Calendar", systemImage: "calendar")
+                }
+
             SettingsView(store: store)
                 .tabItem {
                     Label("Settings", systemImage: "gear")

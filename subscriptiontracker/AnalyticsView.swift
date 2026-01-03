@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Charts
 
 struct AnalyticsView: View {
     @ObservedObject var store: SubscriptionStore
@@ -17,29 +18,45 @@ struct AnalyticsView: View {
                 
                 ScrollView {
                     VStack(spacing: 24) {
+                        // Spending chart at the top
+                        if !store.activeSubscriptions.isEmpty {
+                            MonthlySpendingChartView(store: store)
+                                .padding(.top, 12)
+                        }
+
+                        // Display mode picker
+                        Picker("Display Mode", selection: $store.analyticsDisplayMode) {
+                            ForEach(AnalyticsDisplayMode.allCases, id: \.self) { mode in
+                                Text(mode.rawValue).tag(mode)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .padding(.horizontal, 20)
+
                         // Summary cards
                         VStack(spacing: 16) {
-                            HStack(spacing: 16) {
+                            // Monthly or Yearly cost card (based on toggle)
+                            if store.analyticsDisplayMode == .monthly {
                                 StatCard(
                                     title: "Monthly",
                                     value: store.formatPrice(store.totalMonthlyCost),
                                     color: .blue
                                 )
-                                
+                            } else {
                                 StatCard(
                                     title: "Yearly",
                                     value: store.formatPrice(store.totalYearlyCost),
                                     color: .purple
                                 )
                             }
-                            
+
                             HStack(spacing: 16) {
                                 StatCard(
                                     title: "Active",
                                     value: "\(store.activeSubscriptions.count)",
                                     color: .green
                                 )
-                                
+
                                 StatCard(
                                     title: "Cancelled",
                                     value: "\(store.subscriptions.filter { $0.isCancelled }.count)",
@@ -48,13 +65,13 @@ struct AnalyticsView: View {
                             }
                         }
                         .padding(.horizontal, 20)
-                        .padding(.top, 20)
+                        .padding(.top, 8)
                         
                         // Category breakdown
                         if !store.activeSubscriptions.isEmpty {
                             CategoryBreakdownView(store: store)
                         }
-                        
+
                         Spacer(minLength: 40)
                     }
                 }
@@ -84,18 +101,22 @@ struct StatCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
-        .background(Color(red: 0.15, green: 0.15, blue: 0.15))
+        .background(Color(red: 0.1, green: 0.1, blue: 0.1))
         .cornerRadius(12)
     }
 }
 
 struct CategoryBreakdownView: View {
     @ObservedObject var store: SubscriptionStore
-    
+
     private var categoryTotals: [String: Double] {
         Dictionary(grouping: store.activeSubscriptions, by: { $0.category })
             .mapValues { subscriptions in
-                subscriptions.reduce(0) { $0 + $1.monthlyPrice }
+                if store.analyticsDisplayMode == .monthly {
+                    subscriptions.reduce(0) { $0 + $1.monthlyPrice }
+                } else {
+                    subscriptions.reduce(0) { $0 + $1.yearlyPrice }
+                }
             }
     }
     
@@ -130,7 +151,7 @@ struct CategoryRow: View {
     let category: String
     let amount: Double
     @ObservedObject var store: SubscriptionStore
-    
+
     var body: some View {
         HStack {
             Text(category)
@@ -143,8 +164,63 @@ struct CategoryRow: View {
                 .foregroundColor(.white)
         }
         .padding(16)
-        .background(Color(red: 0.15, green: 0.15, blue: 0.15))
+        .background(Color(red: 0.1, green: 0.1, blue: 0.1))
         .cornerRadius(12)
+    }
+}
+
+struct MonthlySpendingChartView: View {
+    @ObservedObject var store: SubscriptionStore
+
+    var chartData: [MonthlySpendingData] {
+        store.getMonthlySpendingHistory(months: 12)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Spending Trend")
+                .font(.headline)
+                .foregroundColor(.white)
+                .padding(.horizontal, 20)
+
+            Chart(chartData) { dataPoint in
+                LineMark(
+                    x: .value("Month", dataPoint.month, unit: .month),
+                    y: .value("Amount", dataPoint.amount)
+                )
+                .foregroundStyle(Color.blue)
+                .lineStyle(StrokeStyle(lineWidth: 3))
+
+                AreaMark(
+                    x: .value("Month", dataPoint.month, unit: .month),
+                    y: .value("Amount", dataPoint.amount)
+                )
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [Color.blue.opacity(0.3), Color.blue.opacity(0.0)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+            }
+            .frame(height: 200)
+            .chartXAxis {
+                AxisMarks(values: .stride(by: .month, count: 2)) { value in
+                    AxisValueLabel(format: .dateTime.month(.abbreviated))
+                        .foregroundStyle(.gray)
+                }
+            }
+            .chartYAxis {
+                AxisMarks { value in
+                    AxisValueLabel()
+                        .foregroundStyle(.gray)
+                }
+            }
+            .padding(20)
+            .background(Color(red: 0.1, green: 0.1, blue: 0.1))
+            .cornerRadius(12)
+            .padding(.horizontal, 20)
+        }
     }
 }
 

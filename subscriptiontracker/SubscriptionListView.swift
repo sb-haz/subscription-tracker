@@ -53,7 +53,7 @@ struct SubscriptionListView: View {
                                         .fontWeight(.bold)
                                         .foregroundColor(.white)
                                         .transition(.opacity.combined(with: .scale))
-                                    Text("Total yearly")
+                                    Text("Yearly")
                                         .font(.caption)
                                         .foregroundColor(.gray)
                                 } else {
@@ -62,7 +62,7 @@ struct SubscriptionListView: View {
                                         .fontWeight(.bold)
                                         .foregroundColor(.white)
                                         .transition(.opacity.combined(with: .scale))
-                                    Text("Total monthly")
+                                    Text("Monthly")
                                         .font(.caption)
                                         .foregroundColor(.gray)
                                 }
@@ -172,7 +172,16 @@ struct SubscriptionListView: View {
                         .padding(.vertical, 6)
                         .background(
                             RoundedRectangle(cornerRadius: 8)
-                                .fill(Color(red: 0.4, green: 0.2, blue: 0.6))
+                                .fill(
+                                    LinearGradient(
+                                        colors: [
+                                            Color.black,
+                                            Color(red: 0.15, green: 0.05, blue: 0.2)
+                                        ],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
                         )
                     }
                 }

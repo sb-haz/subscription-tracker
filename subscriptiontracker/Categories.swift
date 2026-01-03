@@ -9,17 +9,20 @@ import Foundation
 
 struct Categories {
     static let all: [String] = [
-        "Entertainment",
-        "Productivity",
+        "Car",
         "Cloud Storage",
-        "Music",
-        "Streaming",
-        "Software",
-        "Gaming",
-        "News",
+        "Entertainment",
         "Fitness",
         "Food",
-        "Other"
+        "Gaming",
+        "Music",
+        "News",
+        "Other",
+        "Phone Bills",
+        "Productivity",
+        "Software",
+        "Streaming",
+        "Travel"
     ]
 }
 

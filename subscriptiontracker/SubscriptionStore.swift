@@ -16,21 +16,35 @@ enum SortOption: String, CaseIterable {
     case name = "Name"
 }
 
+enum AnalyticsDisplayMode: String, CaseIterable {
+    case monthly = "Monthly"
+    case yearly = "Yearly"
+}
+
+struct MonthlySpendingData: Identifiable {
+    let id = UUID()
+    let month: Date
+    let amount: Double
+}
+
 class SubscriptionStore: ObservableObject {
     @Published var subscriptions: [Subscription] = []
     @Published var selectedCurrency: String = "USD"
     @Published var selectedCategory: String = ""
     @Published var sortOption: SortOption = .nextRenewal
-    
+    @Published var analyticsDisplayMode: AnalyticsDisplayMode = .monthly
+
     private let subscriptionsKey = "saved_subscriptions"
     private let currencyKey = "selected_currency"
     private let sortOptionKey = "sort_option"
+    private let analyticsDisplayModeKey = "analytics_display_mode"
     
     init() {
         loadSubscriptions()
         loadCurrency()
         loadSortOption()
-        
+        loadAnalyticsDisplayMode()
+
         // Add temporary test data if no subscriptions exist
         if subscriptions.isEmpty {
             addTempData()
@@ -111,9 +125,10 @@ class SubscriptionStore: ObservableObject {
         }
     }
     
-    func toggleCancelled(for subscription: Subscription) {
+    func toggleCancelled(for subscription: Subscription, cancellationDate: Date?) {
         if let index = subscriptions.firstIndex(where: { $0.id == subscription.id }) {
             subscriptions[index].isCancelled.toggle()
+            subscriptions[index].cancellationDate = subscriptions[index].isCancelled ? cancellationDate : nil
             saveSubscriptions()
         }
     }
@@ -121,11 +136,37 @@ class SubscriptionStore: ObservableObject {
     var totalYearlyCost: Double {
         filteredActiveSubscriptions.reduce(0) { $0 + $1.yearlyPrice }
     }
-    
+
     var totalMonthlyCost: Double {
         filteredActiveSubscriptions.reduce(0) { $0 + $1.monthlyPrice }
     }
-    
+
+    func getMonthlySpendingHistory(months: Int = 12) -> [MonthlySpendingData] {
+        let calendar = Calendar.current
+        let today = Date()
+        var data: [MonthlySpendingData] = []
+
+        // Go back 'months' number of months
+        for monthOffset in (0..<months).reversed() {
+            guard let monthDate = calendar.date(byAdding: .month, value: -monthOffset, to: today),
+                  let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: monthDate)),
+                  let monthEnd = calendar.date(byAdding: DateComponents(month: 1, day: -1), to: monthStart) else {
+                continue
+            }
+
+            // Calculate total for subscriptions that were active during this month
+            // A subscription is active in a month if it started on or before the end of that month
+            let monthTotal = subscriptions
+                .filter { !$0.isCancelled }
+                .filter { $0.startDate <= monthEnd }
+                .reduce(0.0) { $0 + $1.monthlyPrice }
+
+            data.append(MonthlySpendingData(month: monthStart, amount: monthTotal))
+        }
+
+        return data
+    }
+
     private var filteredActiveSubscriptions: [Subscription] {
         var filtered = subscriptions.filter { !$0.isCancelled }
         
@@ -196,7 +237,12 @@ class SubscriptionStore: ObservableObject {
         selectedCurrency = currency
         UserDefaults.standard.set(currency, forKey: currencyKey)
     }
-    
+
+    func setAnalyticsDisplayMode(_ mode: AnalyticsDisplayMode) {
+        analyticsDisplayMode = mode
+        UserDefaults.standard.set(mode.rawValue, forKey: analyticsDisplayModeKey)
+    }
+
     private func saveSubscriptions() {
         if let encoded = try? JSONEncoder().encode(subscriptions) {
             UserDefaults.standard.set(encoded, forKey: subscriptionsKey)
@@ -220,6 +266,13 @@ class SubscriptionStore: ObservableObject {
         if let optionString = UserDefaults.standard.string(forKey: sortOptionKey),
            let option = SortOption(rawValue: optionString) {
             sortOption = option
+        }
+    }
+
+    private func loadAnalyticsDisplayMode() {
+        if let modeString = UserDefaults.standard.string(forKey: analyticsDisplayModeKey),
+           let mode = AnalyticsDisplayMode(rawValue: modeString) {
+            analyticsDisplayMode = mode
         }
     }
 }
