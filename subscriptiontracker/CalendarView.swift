@@ -21,28 +21,62 @@ struct CalendarView: View {
         return formatter.string(from: currentDate)
     }
     
-    private var totalThisMonth: Double {
+    private var spentThisMonth: Double {
         let calendar = Calendar.current
+        let today = Date()
+        let todayDay = calendar.component(.day, from: today)
         let startOfMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: currentDate))!
         let endOfMonth = calendar.date(byAdding: DateComponents(month: 1, day: -1), to: startOfMonth)!
         
+        // Only calculate for current month
+        guard calendar.isDate(currentDate, equalTo: today, toGranularity: .month) else {
+            return 0
+        }
+        
         return store.activeSubscriptions
             .filter { subscription in
-                let renewalDate = subscription.nextRenewalDate
-                return renewalDate >= startOfMonth && renewalDate <= endOfMonth
+                // Subscription must have started by the end of this month
+                guard subscription.startDate <= endOfMonth else { return false }
+                
+                // Get the renewal day (day of month when subscription renews)
+                let renewalDay = calendar.component(.day, from: subscription.startDate)
+                
+                // Handle edge case: if renewal day doesn't exist in current month, use last day
+                let maxDay = calendar.range(of: .day, in: .month, for: currentDate)?.count ?? 31
+                let actualRenewalDay = min(renewalDay, maxDay)
+                
+                // Count as spent if renewal day is on or before today
+                return actualRenewalDay <= todayDay
             }
             .reduce(0) { $0 + $1.monthlyPrice }
     }
     
     private var upcomingTotal: Double {
-        let today = Date()
         let calendar = Calendar.current
+        let today = Date()
+        let todayDay = calendar.component(.day, from: today)
         let startOfMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: currentDate))!
+        let endOfMonth = calendar.date(byAdding: DateComponents(month: 1, day: -1), to: startOfMonth)!
+        
+        // Only calculate for current month
+        guard calendar.isDate(currentDate, equalTo: today, toGranularity: .month) else {
+            return 0
+        }
         
         return store.activeSubscriptions
             .filter { subscription in
-                let renewalDate = subscription.nextRenewalDate
-                return renewalDate >= today && renewalDate >= startOfMonth
+                // Subscription must have started by the end of this month
+                guard subscription.startDate <= endOfMonth else { return false }
+                
+                // Get the renewal day (day of month when subscription renews)
+                let renewalDay = calendar.component(.day, from: subscription.startDate)
+                
+                // Handle edge case: if renewal day doesn't exist in current month, use last day
+                let maxDay = calendar.range(of: .day, in: .month, for: currentDate)?.count ?? 31
+                let actualRenewalDay = min(renewalDay, maxDay)
+                
+                // Count as upcoming if renewal day is after today
+                return actualRenewalDay > todayDay
             }
             .reduce(0) { $0 + $1.monthlyPrice }
     }
@@ -108,13 +142,13 @@ struct CalendarView: View {
                     VStack(spacing: 20) {
                         // Totals section
                         HStack(spacing: 12) {
-                            // Total card
+                            // Spent This Month card
                             VStack(alignment: .leading, spacing: 8) {
-                                Text(store.formatPrice(totalThisMonth))
+                                Text(store.formatPrice(spentThisMonth))
                                     .font(.title3)
                                     .fontWeight(.bold)
                                     .foregroundColor(.white)
-                                Text("Total")
+                                Text("Spent This Month")
                                     .font(.caption)
                                     .foregroundColor(.gray)
                             }
