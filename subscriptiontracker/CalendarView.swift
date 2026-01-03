@@ -2,260 +2,342 @@
 //  CalendarView.swift
 //  subscriptiontracker
 //
-//  Created by Hasan on 03/01/2026.
+//  Created by Hasan on 02/01/2026.
 //
 
 import SwiftUI
 
 struct CalendarView: View {
     @ObservedObject var store: SubscriptionStore
-    @State private var selectedMonth = Date()
-
-    private var monthName: String {
+    @State private var currentDate = Date()
+    
+    private var calendar: Calendar {
+        Calendar.current
+    }
+    
+    private var monthYearString: String {
         let formatter = DateFormatter()
-        formatter.dateFormat = "MMMM yyyy"
-        return formatter.string(from: selectedMonth)
+        formatter.dateFormat = "MMMM"
+        return formatter.string(from: currentDate)
     }
-
-    private var totalSpentThisMonth: Double {
+    
+    private var totalThisMonth: Double {
         let calendar = Calendar.current
-        let components = calendar.dateComponents([.year, .month], from: selectedMonth)
-        guard let monthStart = calendar.date(from: components),
-              let monthEnd = calendar.date(byAdding: DateComponents(month: 1, day: -1), to: monthStart) else {
-            return 0
-        }
-
-        return store.subscriptions
-            .filter { !$0.isCancelled }
+        let startOfMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: currentDate))!
+        let endOfMonth = calendar.date(byAdding: DateComponents(month: 1, day: -1), to: startOfMonth)!
+        
+        return store.activeSubscriptions
             .filter { subscription in
-                let renewalDay = calendar.component(.day, from: subscription.startDate)
-                if let renewalDate = getNextRenewalInMonth(for: subscription, in: selectedMonth) {
-                    return renewalDate <= monthEnd
-                }
-                return false
+                let renewalDate = subscription.nextRenewalDate
+                return renewalDate >= startOfMonth && renewalDate <= endOfMonth
             }
             .reduce(0) { $0 + $1.monthlyPrice }
     }
-
-    private var upcomingSpendThisMonth: Double {
-        let calendar = Calendar.current
+    
+    private var upcomingTotal: Double {
         let today = Date()
-        let components = calendar.dateComponents([.year, .month], from: selectedMonth)
-        guard let monthStart = calendar.date(from: components),
-              let monthEnd = calendar.date(byAdding: DateComponents(month: 1, day: -1), to: monthStart) else {
-            return 0
-        }
-
-        // Only count renewals that haven't happened yet this month
-        return store.subscriptions
-            .filter { !$0.isCancelled }
+        let calendar = Calendar.current
+        let startOfMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: currentDate))!
+        
+        return store.activeSubscriptions
             .filter { subscription in
-                if let renewalDate = getNextRenewalInMonth(for: subscription, in: selectedMonth) {
-                    return renewalDate > today && renewalDate <= monthEnd
-                }
-                return false
+                let renewalDate = subscription.nextRenewalDate
+                return renewalDate >= today && renewalDate >= startOfMonth
             }
             .reduce(0) { $0 + $1.monthlyPrice }
     }
-
+    
+    private var subscriptionsByDate: [Int: [Subscription]] {
+        let calendar = Calendar.current
+        let components = calendar.dateComponents([.year, .month], from: currentDate)
+        guard let startOfMonth = calendar.date(from: components) else { return [:] }
+        
+        var dict: [Int: [Subscription]] = [:]
+        
+        for subscription in store.activeSubscriptions {
+            let renewalDate = subscription.nextRenewalDate
+            let renewalComponents = calendar.dateComponents([.year, .month, .day], from: renewalDate)
+            
+            // Only include if it's in the current month
+            if renewalComponents.year == components.year && renewalComponents.month == components.month {
+                let day = renewalComponents.day ?? 0
+                if dict[day] == nil {
+                    dict[day] = []
+                }
+                dict[day]?.append(subscription)
+            }
+        }
+        
+        return dict
+    }
+    
+    private var firstWeekdayOfMonth: Int {
+        let calendar = Calendar.current
+        let components = calendar.dateComponents([.year, .month], from: currentDate)
+        guard let firstDay = calendar.date(from: components) else { return 0 }
+        let weekday = calendar.component(.weekday, from: firstDay)
+        // Convert from Sunday = 1 to Monday = 0
+        return (weekday + 5) % 7
+    }
+    
+    private var daysInMonth: Int {
+        let calendar = Calendar.current
+        let range = calendar.range(of: .day, in: .month, for: currentDate)
+        return range?.count ?? 0
+    }
+    
     var body: some View {
         NavigationView {
             ZStack {
                 Color.black.ignoresSafeArea()
-
+                
                 ScrollView {
-                    VStack(spacing: 24) {
-                        // Month Name
-                        Text(monthName)
-                            .font(.largeTitle)
-                            .fontWeight(.bold)
-                            .foregroundColor(.white)
-                            .padding(.top, 20)
-
-                        // Spending Summary
-                        HStack(spacing: 16) {
-                            VStack(spacing: 8) {
-                                Text("Total Spent")
-                                    .font(.caption)
-                                    .foregroundColor(.gray)
-                                Text(store.formatPrice(totalSpentThisMonth))
-                                    .font(.title2)
-                                    .fontWeight(.bold)
-                                    .foregroundColor(.blue)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(16)
-                            .background(Color(red: 0.1, green: 0.1, blue: 0.1))
-                            .cornerRadius(12)
-
-                            VStack(spacing: 8) {
-                                Text("Upcoming")
-                                    .font(.caption)
-                                    .foregroundColor(.gray)
-                                Text(store.formatPrice(upcomingSpendThisMonth))
-                                    .font(.title2)
-                                    .fontWeight(.bold)
-                                    .foregroundColor(.purple)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(16)
-                            .background(Color(red: 0.1, green: 0.1, blue: 0.1))
-                            .cornerRadius(12)
-                        }
-                        .padding(.horizontal, 20)
-
-                        // Calendar Grid
-                        VStack(spacing: 0) {
-                            // Weekday headers
-                            HStack(spacing: 0) {
-                                ForEach(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], id: \.self) { day in
-                                    Text(day)
-                                        .font(.caption)
-                                        .fontWeight(.semibold)
-                                        .foregroundColor(.gray)
-                                        .frame(maxWidth: .infinity)
-                                }
-                            }
-                            .padding(.bottom, 12)
-
-                            // Days grid
-                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
-                                ForEach(daysInMonth(), id: \.self) { date in
-                                    if let date = date {
-                                        DayCell(date: date, subscriptions: subscriptionsOnDate(date), isToday: isToday(date), store: store)
-                                    } else {
-                                        Color.clear
-                                            .aspectRatio(1, contentMode: .fit)
+                    VStack(spacing: 20) {
+                        // Month header with totals
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack {
+                                Text(monthYearString)
+                                    .font(.system(size: 32, weight: .bold))
+                                    .foregroundColor(.white)
+                                
+                                Spacer()
+                                
+                                // Month navigation
+                                HStack(spacing: 16) {
+                                    Button(action: {
+                                        withAnimation {
+                                            currentDate = calendar.date(byAdding: .month, value: -1, to: currentDate) ?? currentDate
+                                        }
+                                    }) {
+                                        Image(systemName: "chevron.left")
+                                            .foregroundColor(.white)
+                                    }
+                                    
+                                    Button(action: {
+                                        withAnimation {
+                                            currentDate = calendar.date(byAdding: .month, value: 1, to: currentDate) ?? currentDate
+                                        }
+                                    }) {
+                                        Image(systemName: "chevron.right")
+                                            .foregroundColor(.white)
                                     }
                                 }
                             }
+                            
+                            HStack(spacing: 12) {
+                                // Total card
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text(store.formatPrice(totalThisMonth))
+                                        .font(.title3)
+                                        .fontWeight(.bold)
+                                        .foregroundColor(.white)
+                                    Text("Total")
+                                        .font(.caption)
+                                        .foregroundColor(.gray)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(16)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .fill(Color(red: 0.1, green: 0.1, blue: 0.1))
+                                )
+                                
+                                // Upcoming card
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text(store.formatPrice(upcomingTotal))
+                                        .font(.title3)
+                                        .fontWeight(.bold)
+                                        .foregroundColor(.white)
+                                    Text("Upcoming")
+                                        .font(.caption)
+                                        .foregroundColor(.gray)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(16)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .fill(Color(red: 0.1, green: 0.1, blue: 0.1))
+                                )
+                            }
                         }
-                        .padding(20)
-                        .background(Color(red: 0.1, green: 0.1, blue: 0.1))
-                        .cornerRadius(12)
                         .padding(.horizontal, 20)
-
-                        Spacer(minLength: 40)
+                        .padding(.top, 20)
+                        
+                        // Days of week header
+                        HStack(spacing: 0) {
+                            ForEach(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], id: \.self) { day in
+                                Text(day)
+                                    .font(.caption)
+                                    .foregroundColor(.gray)
+                                    .frame(maxWidth: .infinity)
+                            }
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 8)
+                        
+                        // Calendar grid - larger cells
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
+                            // Empty cells for days before month starts
+                            ForEach(0..<firstWeekdayOfMonth, id: \.self) { _ in
+                                Color.clear
+                                    .aspectRatio(1, contentMode: .fit)
+                            }
+                            
+                            // Days of the month
+                            ForEach(1...daysInMonth, id: \.self) { day in
+                                CalendarDayCell(
+                                    day: day,
+                                    subscriptions: subscriptionsByDate[day] ?? [],
+                                    store: store,
+                                    isToday: isToday(day: day)
+                                )
+                            }
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 40)
                     }
                 }
             }
             .preferredColorScheme(.dark)
-            .navigationTitle("Calendar")
+            .navigationBarTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Color.black, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
         }
     }
-
-    private func daysInMonth() -> [Date?] {
+    
+    private func isToday(day: Int) -> Bool {
         let calendar = Calendar.current
-        let components = calendar.dateComponents([.year, .month], from: selectedMonth)
-        guard let monthStart = calendar.date(from: components),
-              let range = calendar.range(of: .day, in: .month, for: monthStart) else {
-            return []
-        }
-
-        let firstWeekday = calendar.component(.weekday, from: monthStart)
-        var days: [Date?] = Array(repeating: nil, count: firstWeekday - 1)
-
-        for day in range {
-            if let date = calendar.date(byAdding: .day, value: day - 1, to: monthStart) {
-                days.append(date)
-            }
-        }
-
-        return days
-    }
-
-    private func isToday(_ date: Date) -> Bool {
-        Calendar.current.isDateInToday(date)
-    }
-
-    private func subscriptionsOnDate(_ date: Date) -> [Subscription] {
-        let calendar = Calendar.current
-        let day = calendar.component(.day, from: date)
-
-        return store.subscriptions
-            .filter { !$0.isCancelled }
-            .filter { subscription in
-                let startDay = calendar.component(.day, from: subscription.startDate)
-                return startDay == day
-            }
-    }
-
-    private func getNextRenewalInMonth(for subscription: Subscription, in month: Date) -> Date? {
-        let calendar = Calendar.current
-        let renewalDay = calendar.component(.day, from: subscription.startDate)
-
-        var components = calendar.dateComponents([.year, .month], from: month)
-        components.day = min(renewalDay, daysInSpecificMonth(month))
-
-        return calendar.date(from: components)
-    }
-
-    private func daysInSpecificMonth(_ date: Date) -> Int {
-        let calendar = Calendar.current
-        let range = calendar.range(of: .day, in: .month, for: date)
-        return range?.count ?? 30
+        let today = Date()
+        let todayComponents = calendar.dateComponents([.year, .month, .day], from: today)
+        let currentComponents = calendar.dateComponents([.year, .month], from: currentDate)
+        
+        return todayComponents.year == currentComponents.year &&
+               todayComponents.month == currentComponents.month &&
+               todayComponents.day == day
     }
 }
 
-struct DayCell: View {
-    let date: Date
+struct CalendarDayCell: View {
+    let day: Int
     let subscriptions: [Subscription]
-    let isToday: Bool
     @ObservedObject var store: SubscriptionStore
-
-    private var dayNumber: String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "d"
-        return formatter.string(from: date)
-    }
-
+    let isToday: Bool
+    
     var body: some View {
-        VStack(spacing: 4) {
-            Text(dayNumber)
-                .font(.system(size: 14, weight: isToday ? .bold : .regular))
-                .foregroundColor(isToday ? .black : .white)
-                .frame(width: 28, height: 28)
-                .background(isToday ? Color.blue : Color.clear)
-                .clipShape(Circle())
-
-            // Subscription indicators
+        VStack(spacing: 6) {
+            Text("\(day)")
+                .font(.system(size: 16, weight: isToday ? .bold : .regular))
+                .foregroundColor(isToday ? Color.purple : .white)
+                .padding(.top, 8)
+            
+            // Subscription icons - show more icons with better layout
             if !subscriptions.isEmpty {
-                HStack(spacing: 2) {
-                    ForEach(subscriptions.prefix(3), id: \.id) { subscription in
-                        Circle()
-                            .fill(colorForCategory(subscription.category))
-                            .frame(width: 4, height: 4)
+                VStack(spacing: 4) {
+                    if subscriptions.count <= 3 {
+                        // Show all icons in a row if 3 or fewer
+                        HStack(spacing: 4) {
+                            ForEach(subscriptions) { subscription in
+                                SubscriptionIcon(subscription: subscription, store: store)
+                            }
+                        }
+                    } else {
+                        // Show first 4 icons in a 2x2 grid
+                        VStack(spacing: 4) {
+                            HStack(spacing: 4) {
+                                ForEach(subscriptions.prefix(2)) { subscription in
+                                    SubscriptionIcon(subscription: subscription, store: store)
+                                }
+                            }
+                            HStack(spacing: 4) {
+                                ForEach(Array(subscriptions.dropFirst(2).prefix(2))) { subscription in
+                                    SubscriptionIcon(subscription: subscription, store: store)
+                                }
+                                if subscriptions.count > 4 {
+                                    Text("+\(subscriptions.count - 4)")
+                                        .font(.system(size: 8, weight: .bold))
+                                        .foregroundColor(.gray)
+                                }
+                            }
+                        }
                     }
                 }
+                .padding(.bottom, 4)
             }
+            
+            Spacer()
         }
         .frame(maxWidth: .infinity)
         .aspectRatio(1, contentMode: .fit)
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(isToday ? Color.blue.opacity(0.1) : Color.clear)
+                .fill(isToday ? Color.purple.opacity(0.3) : Color(red: 0.1, green: 0.1, blue: 0.1))
         )
     }
+}
 
-    private func colorForCategory(_ category: String) -> Color {
-        switch category {
-        case "Streaming": return .purple
-        case "Music": return .pink
-        case "Fitness": return .green
-        case "Food": return .orange
-        case "Software": return .blue
-        case "Gaming": return .red
-        case "Cloud Storage": return .cyan
-        case "Productivity": return .yellow
-        case "News": return .indigo
-        case "Entertainment": return .mint
-        case "Phone Bills": return .teal
-        case "Car": return .brown
-        case "Travel": return .indigo
-        default: return .gray
+struct SubscriptionIcon: View {
+    let subscription: Subscription
+    @ObservedObject var store: SubscriptionStore
+    
+    private var iconColor: Color {
+        // Different colors based on subscription name for visual distinction
+        let name = subscription.name.lowercased()
+        if name.contains("youtube") {
+            return .red
+        } else if name.contains("icloud") || name.contains("cloud") {
+            return .blue
+        } else if name.contains("voxi") || name.contains("v") {
+            return .white
+        } else if name.contains("claude") {
+            return .orange
+        } else if name.contains("cursor") {
+            return .purple
+        } else {
+            return .purple
+        }
+    }
+    
+    private var iconSymbol: String? {
+        // Return SF Symbol if available, otherwise nil
+        let name = subscription.name.lowercased()
+        if name.contains("youtube") {
+            return "play.rectangle.fill"
+        } else if name.contains("icloud") || name.contains("cloud") {
+            return "cloud.fill"
+        } else {
+            return nil
+        }
+    }
+    
+    var body: some View {
+        Group {
+            if let symbol = iconSymbol {
+                // Use SF Symbol for known services
+                Image(systemName: symbol)
+                    .font(.system(size: 14))
+                    .foregroundColor(iconColor)
+                    .frame(width: 20, height: 20)
+            } else {
+                // Use initial letter in a circle
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.purple.opacity(0.7),
+                                Color.pink.opacity(0.7)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 20, height: 20)
+                    .overlay {
+                        Text(String(subscription.name.prefix(1).uppercased()))
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundColor(.white)
+                    }
+            }
         }
     }
 }

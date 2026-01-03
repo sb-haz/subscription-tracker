@@ -72,29 +72,19 @@ struct SettingsView: View {
                         .cornerRadius(12)
                         .padding(.horizontal, 20)
 
-                        // Social Section
+                        // Review Section
                         VStack(spacing: 0) {
                             Button {
                                 requestReview()
                             } label: {
                                 SettingsRow(icon: "star.fill", title: "Leave a review", subtitle: nil) {}
                             }
-
-                            Divider()
-                                .background(Color.gray.opacity(0.3))
-                                .padding(.leading, 60)
-
-                            Button {
-                                shareApp()
-                            } label: {
-                                SettingsRow(icon: "square.and.arrow.up.fill", title: "Share with a friend", subtitle: nil) {}
-                            }
                         }
                         .background(Color(red: 0.1, green: 0.1, blue: 0.1))
                         .cornerRadius(12)
                         .padding(.horizontal, 20)
 
-                        // Data Section
+                        // Data & Feedback Section
                         VStack(spacing: 0) {
                             NavigationLink(destination: DataManagementView(store: store)) {
                                 SettingsRow(icon: "externaldrive.fill", title: "Data", subtitle: nil) {}
@@ -134,17 +124,6 @@ struct SettingsView: View {
         }
     }
 
-    private func shareApp() {
-        let text = "Check out this subscription tracker app!"
-        let url = URL(string: "https://apps.apple.com")! // Replace with actual app URL
-        let activityVC = UIActivityViewController(activityItems: [text, url], applicationActivities: nil)
-
-        if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let window = scene.windows.first,
-           let rootVC = window.rootViewController {
-            rootVC.present(activityVC, animated: true)
-        }
-    }
 }
 
 struct SettingsRow: View {
@@ -501,10 +480,86 @@ struct DataManagementView: View {
 
 // MARK: - Feedback View
 struct FeedbackView: View {
-    @State private var feedbackItems: [(String, String, String)] = [
-        ("Feature Request", "Add budgets", "2 days ago"),
-        ("Bug Report", "App crashes on iPad", "1 week ago")
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            ScrollView {
+                VStack(spacing: 20) {
+                    // Two main buttons
+                    HStack(spacing: 16) {
+                        NavigationLink(destination: ProvideFeedbackListView()) {
+                            VStack(spacing: 12) {
+                                Image(systemName: "lightbulb.fill")
+                                    .font(.system(size: 40))
+                                    .foregroundColor(.yellow)
+
+                                Text("Provide Feedback")
+                                    .font(.headline)
+                                    .foregroundColor(.white)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 140)
+                            .background(Color(red: 0.1, green: 0.1, blue: 0.1))
+                            .cornerRadius(12)
+                        }
+
+                        NavigationLink(destination: ReportBugListView()) {
+                            VStack(spacing: 12) {
+                                Image(systemName: "ladybug.fill")
+                                    .font(.system(size: 40))
+                                    .foregroundColor(.red)
+
+                                Text("Report Bug")
+                                    .font(.headline)
+                                    .foregroundColor(.white)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 140)
+                            .background(Color(red: 0.1, green: 0.1, blue: 0.1))
+                            .cornerRadius(12)
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 20)
+
+                    // Contact Email
+                    VStack(spacing: 8) {
+                        Text("Or contact us directly")
+                            .font(.subheadline)
+                            .foregroundColor(.gray)
+
+                        Button {
+                            if let url = URL(string: "mailto:support@subscriptiontracker.app") {
+                                UIApplication.shared.open(url)
+                            }
+                        } label: {
+                            Text("support@subscriptiontracker.app")
+                                .font(.body)
+                                .foregroundColor(.blue)
+                        }
+                    }
+                    .padding(.top, 20)
+                    .padding(.bottom, 40)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .navigationTitle("Feedback & Support")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(Color.black, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+    }
+}
+
+// MARK: - Provide Feedback List View
+struct ProvideFeedbackListView: View {
+    @State private var feedbackItems: [(String, String)] = [
+        ("Add budgets feature", "2 days ago"),
+        ("Dark mode improvements", "1 week ago"),
+        ("Better charts", "2 weeks ago")
     ]
+    @State private var showingNewFeedback = false
 
     var body: some View {
         ZStack {
@@ -512,16 +567,15 @@ struct FeedbackView: View {
 
             ScrollView {
                 VStack(spacing: 16) {
-                    // Feedback List
-                    ForEach(feedbackItems, id: \.1) { type, title, time in
+                    ForEach(feedbackItems, id: \.0) { title, time in
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
-                                Text(type)
+                                Text("Feedback")
                                     .font(.caption)
-                                    .foregroundColor(.blue)
+                                    .foregroundColor(.yellow)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 4)
-                                    .background(Color.blue.opacity(0.2))
+                                    .background(Color.yellow.opacity(0.2))
                                     .cornerRadius(4)
 
                                 Spacer()
@@ -541,40 +595,170 @@ struct FeedbackView: View {
                     }
                     .padding(.horizontal, 20)
 
-                    // Contact Email
-                    VStack(spacing: 8) {
-                        Text("Have feedback or found a bug?")
-                            .font(.subheadline)
-                            .foregroundColor(.gray)
-
-                        Button {
-                            if let url = URL(string: "mailto:support@subscriptiontracker.app") {
-                                UIApplication.shared.open(url)
-                            }
-                        } label: {
-                            Text("support@subscriptiontracker.app")
-                                .font(.body)
-                                .foregroundColor(.blue)
-                        }
-                    }
-                    .padding(.top, 20)
-                    .padding(.bottom, 40)
+                    Spacer(minLength: 40)
                 }
                 .padding(.top, 20)
             }
         }
         .preferredColorScheme(.dark)
-        .navigationTitle("Feedback & Support")
+        .navigationTitle("Feedback")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(Color.black, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
-                    // Add new feedback
+                    showingNewFeedback = true
                 } label: {
                     Image(systemName: "plus")
                         .foregroundColor(.white)
+                }
+            }
+        }
+        .sheet(isPresented: $showingNewFeedback) {
+            NewFeedbackView(type: "Feedback")
+        }
+    }
+}
+
+// MARK: - Report Bug List View
+struct ReportBugListView: View {
+    @State private var bugItems: [(String, String)] = [
+        ("App crashes on iPad", "1 week ago"),
+        ("Export not working", "3 days ago")
+    ]
+    @State private var showingNewBug = false
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            ScrollView {
+                VStack(spacing: 16) {
+                    ForEach(bugItems, id: \.0) { title, time in
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text("Bug")
+                                    .font(.caption)
+                                    .foregroundColor(.red)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(Color.red.opacity(0.2))
+                                    .cornerRadius(4)
+
+                                Spacer()
+
+                                Text(time)
+                                    .font(.caption)
+                                    .foregroundColor(.gray)
+                            }
+
+                            Text(title)
+                                .font(.body)
+                                .foregroundColor(.white)
+                        }
+                        .padding(16)
+                        .background(Color(red: 0.1, green: 0.1, blue: 0.1))
+                        .cornerRadius(12)
+                    }
+                    .padding(.horizontal, 20)
+
+                    Spacer(minLength: 40)
+                }
+                .padding(.top, 20)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .navigationTitle("Bug Reports")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(Color.black, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    showingNewBug = true
+                } label: {
+                    Image(systemName: "plus")
+                        .foregroundColor(.white)
+                }
+            }
+        }
+        .sheet(isPresented: $showingNewBug) {
+            NewFeedbackView(type: "Bug")
+        }
+    }
+}
+
+// MARK: - New Feedback/Bug View
+struct NewFeedbackView: View {
+    let type: String
+    @Environment(\.dismiss) var dismiss
+    @State private var title = ""
+    @State private var description = ""
+
+    var body: some View {
+        NavigationView {
+            ZStack {
+                Color.black.ignoresSafeArea()
+
+                ScrollView {
+                    VStack(spacing: 20) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Title")
+                                .font(.headline)
+                                .foregroundColor(.white)
+
+                            TextField("Enter title...", text: $title)
+                                .textFieldStyle(.plain)
+                                .padding()
+                                .background(Color(red: 0.15, green: 0.15, blue: 0.15))
+                                .cornerRadius(8)
+                                .foregroundColor(.white)
+                        }
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Description")
+                                .font(.headline)
+                                .foregroundColor(.white)
+
+                            TextEditor(text: $description)
+                                .frame(height: 200)
+                                .padding()
+                                .background(Color(red: 0.15, green: 0.15, blue: 0.15))
+                                .cornerRadius(8)
+                                .foregroundColor(.white)
+                                .scrollContentBackground(.hidden)
+                        }
+
+                        Button {
+                            // Saving doesn't need to work
+                            dismiss()
+                        } label: {
+                            Text("Submit \(type)")
+                                .font(.headline)
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .background(type == "Bug" ? Color.red : Color.yellow)
+                                .cornerRadius(12)
+                        }
+
+                        Spacer()
+                    }
+                    .padding(20)
+                }
+            }
+            .preferredColorScheme(.dark)
+            .navigationTitle("New \(type)")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Color.black, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                    .foregroundColor(.white)
                 }
             }
         }
