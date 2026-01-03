@@ -28,7 +28,7 @@ struct SubscriptionListView: View {
                     
                     // Planet section
                     VStack(spacing: 20) {
-                        PlanetView()
+                        PlanetView(theme: store.planetTheme)
                             .padding(.top, 10)
                         
                         // Stats row - Subscription count left, Animated total right
@@ -160,30 +160,18 @@ struct SubscriptionListView: View {
                     Button(action: {
                         showingPricing = true
                     }) {
-                        HStack(spacing: 4) {
+                        HStack(spacing: 6) {
                             Image(systemName: "sparkles")
-                                .font(.caption)
+                                .font(.system(size: 14, weight: .medium))
                                 .foregroundColor(.white)
                             Text("Upgrade")
-                                .font(.headline)
+                                .font(.system(size: 16, weight: .semibold))
                                 .foregroundColor(.white)
                         }
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(
-                                    LinearGradient(
-                                        colors: [
-                                            Color.black,
-                                            Color(red: 0.15, green: 0.05, blue: 0.2)
-                                        ],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                        )
+                        .padding(.vertical, 8)
                     }
+                    .buttonStyle(.plain)
                 }
                 
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -194,7 +182,10 @@ struct SubscriptionListView: View {
                             .foregroundColor(.white)
                             .font(.title3)
                             .fontWeight(.semibold)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                 }
             }
             .sheet(isPresented: $showingAddSubscription) {

@@ -18,14 +18,14 @@ struct ContentView: View {
                     Label("Subscriptions", systemImage: "list.bullet")
                 }
             
-            AnalyticsView(store: store)
-                .tabItem {
-                    Label("Analytics", systemImage: "chart.bar")
-                }
-
             CalendarView(store: store)
                 .tabItem {
                     Label("Calendar", systemImage: "calendar")
+                }
+
+            AnalyticsView(store: store)
+                .tabItem {
+                    Label("Analytics", systemImage: "chart.bar")
                 }
 
             SettingsView(store: store)

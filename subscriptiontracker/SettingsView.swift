@@ -33,19 +33,38 @@ struct SettingsView: View {
 
                 ScrollView {
                     VStack(spacing: 20) {
+                        // Planet Theme Section
+                        VStack(spacing: 0) {
+                            Menu {
+                                Picker("", selection: $store.planetTheme) {
+                                    ForEach(PlanetTheme.allCases, id: \.self) { theme in
+                                        Text(theme.rawValue).tag(theme)
+                                    }
+                                }
+                            } label: {
+                                SettingsRow(icon: "sparkles", title: "Planet Theme", subtitle: store.planetTheme.rawValue) {}
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .background(Color(red: 0.1, green: 0.1, blue: 0.1))
+                        .cornerRadius(12)
+                        .padding(.horizontal, 20)
+                        .onChange(of: store.planetTheme) { oldValue, newValue in
+                            store.setPlanetTheme(newValue)
+                        }
+                        
                         // Currency Section
                         VStack(spacing: 0) {
-                            SettingsRow(icon: "dollarsign.circle.fill", title: "Preferred currency", subtitle: currencyName) {}
-                                .overlay(
-                                    Picker("", selection: $store.selectedCurrency) {
-                                        ForEach(currencies, id: \.0) { code, name in
-                                            Text(name).tag(code)
-                                        }
+                            Menu {
+                                Picker("", selection: $store.selectedCurrency) {
+                                    ForEach(currencies, id: \.0) { code, name in
+                                        Text(name).tag(code)
                                     }
-                                    .pickerStyle(.menu)
-                                    .labelsHidden()
-                                    .opacity(0.01)
-                                )
+                                }
+                            } label: {
+                                SettingsRow(icon: "dollarsign.circle.fill", title: "Currency", subtitle: currencyName) {}
+                            }
+                            .buttonStyle(.plain)
                         }
                         .background(Color(red: 0.1, green: 0.1, blue: 0.1))
                         .cornerRadius(12)
@@ -86,16 +105,16 @@ struct SettingsView: View {
 
                         // Data & Feedback Section
                         VStack(spacing: 0) {
-                            NavigationLink(destination: DataManagementView(store: store)) {
-                                SettingsRow(icon: "externaldrive.fill", title: "Data", subtitle: nil) {}
+                            NavigationLink(destination: FeedbackView()) {
+                                SettingsRow(icon: "envelope.fill", title: "Feedback & Support", subtitle: nil) {}
                             }
 
                             Divider()
                                 .background(Color.gray.opacity(0.3))
                                 .padding(.leading, 60)
 
-                            NavigationLink(destination: FeedbackView()) {
-                                SettingsRow(icon: "envelope.fill", title: "Feedback & Support", subtitle: nil) {}
+                            NavigationLink(destination: DataManagementView(store: store)) {
+                                SettingsRow(icon: "externaldrive.fill", title: "Data", subtitle: nil) {}
                             }
                         }
                         .background(Color(red: 0.1, green: 0.1, blue: 0.1))
@@ -120,7 +139,11 @@ struct SettingsView: View {
 
     private func requestReview() {
         if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
-            SKStoreReviewController.requestReview(in: scene)
+            if #available(iOS 18.0, *) {
+                AppStore.requestReview(in: scene)
+            } else {
+                SKStoreReviewController.requestReview(in: scene)
+            }
         }
     }
 

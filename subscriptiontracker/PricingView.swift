@@ -29,7 +29,7 @@ struct PricingView: View {
                 VStack(spacing: 32) {
                     // Header
                     VStack(spacing: 16) {
-                        PlanetView()
+                        PlanetView(theme: store.planetTheme)
                             .scaleEffect(0.8)
                         
                         Text("Upgrade to Premium")
@@ -155,4 +155,5 @@ struct FeatureRow: View {
         }
     }
 }
+
 

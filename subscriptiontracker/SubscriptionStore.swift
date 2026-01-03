@@ -21,6 +21,12 @@ enum AnalyticsDisplayMode: String, CaseIterable {
     case yearly = "Yearly"
 }
 
+enum PlanetTheme: String, CaseIterable {
+    case sun = "Sun"
+    case heart = "Heart"
+    case moon = "Moon"
+}
+
 struct MonthlySpendingData: Identifiable {
     let id = UUID()
     let month: Date
@@ -33,17 +39,20 @@ class SubscriptionStore: ObservableObject {
     @Published var selectedCategory: String = ""
     @Published var sortOption: SortOption = .nextRenewal
     @Published var analyticsDisplayMode: AnalyticsDisplayMode = .monthly
+    @Published var planetTheme: PlanetTheme = .sun
 
     private let subscriptionsKey = "saved_subscriptions"
     private let currencyKey = "selected_currency"
     private let sortOptionKey = "sort_option"
     private let analyticsDisplayModeKey = "analytics_display_mode"
+    private let planetThemeKey = "planet_theme"
     
     init() {
         loadSubscriptions()
         loadCurrency()
         loadSortOption()
         loadAnalyticsDisplayMode()
+        loadPlanetTheme()
 
         // Add temporary test data if no subscriptions exist
         if subscriptions.isEmpty {
@@ -225,12 +234,14 @@ class SubscriptionStore: ObservableObject {
     }
     
     func formatPrice(_ price: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = selectedCurrency
-        formatter.minimumFractionDigits = 2
-        formatter.maximumFractionDigits = 2
-        return formatter.string(from: NSNumber(value: price)) ?? "$\(String(format: "%.2f", price))"
+        // Format manually to avoid currency code prefix (e.g., "US$")
+        let formattedNumber: String
+        if selectedCurrency == "JPY" {
+            formattedNumber = String(format: "%.0f", price)
+        } else {
+            formattedNumber = String(format: "%.2f", price)
+        }
+        return "\(currencySymbol)\(formattedNumber)"
     }
     
     func setCurrency(_ currency: String) {
@@ -273,6 +284,18 @@ class SubscriptionStore: ObservableObject {
         if let modeString = UserDefaults.standard.string(forKey: analyticsDisplayModeKey),
            let mode = AnalyticsDisplayMode(rawValue: modeString) {
             analyticsDisplayMode = mode
+        }
+    }
+    
+    func setPlanetTheme(_ theme: PlanetTheme) {
+        planetTheme = theme
+        UserDefaults.standard.set(theme.rawValue, forKey: planetThemeKey)
+    }
+    
+    private func loadPlanetTheme() {
+        if let themeString = UserDefaults.standard.string(forKey: planetThemeKey),
+           let theme = PlanetTheme(rawValue: themeString) {
+            planetTheme = theme
         }
     }
 }

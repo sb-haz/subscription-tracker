@@ -50,21 +50,34 @@ struct CalendarView: View {
     private var subscriptionsByDate: [Int: [Subscription]] {
         let calendar = Calendar.current
         let components = calendar.dateComponents([.year, .month], from: currentDate)
-        guard let startOfMonth = calendar.date(from: components) else { return [:] }
+        guard let monthStart = calendar.date(from: components),
+              let monthEnd = calendar.date(byAdding: DateComponents(month: 1, day: -1), to: monthStart) else {
+            return [:]
+        }
         
         var dict: [Int: [Subscription]] = [:]
         
         for subscription in store.activeSubscriptions {
-            let renewalDate = subscription.nextRenewalDate
-            let renewalComponents = calendar.dateComponents([.year, .month, .day], from: renewalDate)
+            // Get the day of month from the start date (this is the renewal day)
+            let renewalDay = calendar.component(.day, from: subscription.startDate)
             
-            // Only include if it's in the current month
-            if renewalComponents.year == components.year && renewalComponents.month == components.month {
-                let day = renewalComponents.day ?? 0
-                if dict[day] == nil {
-                    dict[day] = []
+            // Check if subscription is active during this month
+            // A subscription is active if:
+            // 1. It has started (startDate <= monthEnd)
+            // 2. It hasn't been cancelled OR cancellation date is after monthEnd
+            let isStarted = subscription.startDate <= monthEnd
+            let isActive = !subscription.isCancelled || 
+                          (subscription.isCancelled && subscription.cancellationDate != nil && subscription.cancellationDate! > monthEnd)
+            
+            if isStarted && isActive {
+                // Handle edge case: if renewal day doesn't exist in current month (e.g., Jan 31 -> Feb 28/29)
+                // Use the last day of the month in that case
+                let dayToShow = min(renewalDay, daysInMonth)
+                
+                if dict[dayToShow] == nil {
+                    dict[dayToShow] = []
                 }
-                dict[day]?.append(subscription)
+                dict[dayToShow]?.append(subscription)
             }
         }
         
@@ -93,75 +106,44 @@ struct CalendarView: View {
                 
                 ScrollView {
                     VStack(spacing: 20) {
-                        // Month header with totals
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack {
-                                Text(monthYearString)
-                                    .font(.system(size: 32, weight: .bold))
+                        // Totals section
+                        HStack(spacing: 12) {
+                            // Total card
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(store.formatPrice(totalThisMonth))
+                                    .font(.title3)
+                                    .fontWeight(.bold)
                                     .foregroundColor(.white)
-                                
-                                Spacer()
-                                
-                                // Month navigation
-                                HStack(spacing: 16) {
-                                    Button(action: {
-                                        withAnimation {
-                                            currentDate = calendar.date(byAdding: .month, value: -1, to: currentDate) ?? currentDate
-                                        }
-                                    }) {
-                                        Image(systemName: "chevron.left")
-                                            .foregroundColor(.white)
-                                    }
-                                    
-                                    Button(action: {
-                                        withAnimation {
-                                            currentDate = calendar.date(byAdding: .month, value: 1, to: currentDate) ?? currentDate
-                                        }
-                                    }) {
-                                        Image(systemName: "chevron.right")
-                                            .foregroundColor(.white)
-                                    }
-                                }
+                                Text("Total")
+                                    .font(.caption)
+                                    .foregroundColor(.gray)
                             }
+                            .frame(maxWidth: .infinity)
+                            .padding(16)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(Color(red: 0.1, green: 0.1, blue: 0.1))
+                            )
                             
-                            HStack(spacing: 12) {
-                                // Total card
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text(store.formatPrice(totalThisMonth))
-                                        .font(.title3)
-                                        .fontWeight(.bold)
-                                        .foregroundColor(.white)
-                                    Text("Total")
-                                        .font(.caption)
-                                        .foregroundColor(.gray)
-                                }
-                                .frame(maxWidth: .infinity)
-                                .padding(16)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .fill(Color(red: 0.1, green: 0.1, blue: 0.1))
-                                )
-                                
-                                // Upcoming card
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text(store.formatPrice(upcomingTotal))
-                                        .font(.title3)
-                                        .fontWeight(.bold)
-                                        .foregroundColor(.white)
-                                    Text("Upcoming")
-                                        .font(.caption)
-                                        .foregroundColor(.gray)
-                                }
-                                .frame(maxWidth: .infinity)
-                                .padding(16)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .fill(Color(red: 0.1, green: 0.1, blue: 0.1))
-                                )
+                            // Upcoming card
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(store.formatPrice(upcomingTotal))
+                                    .font(.title3)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(.white)
+                                Text("Upcoming")
+                                    .font(.caption)
+                                    .foregroundColor(.gray)
                             }
+                            .frame(maxWidth: .infinity)
+                            .padding(16)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(Color(red: 0.1, green: 0.1, blue: 0.1))
+                            )
                         }
                         .padding(.horizontal, 20)
-                        .padding(.top, 20)
+                        .padding(.top, 16)
                         
                         // Days of week header
                         HStack(spacing: 0) {
@@ -178,7 +160,7 @@ struct CalendarView: View {
                         // Calendar grid - larger cells
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
                             // Empty cells for days before month starts
-                            ForEach(0..<firstWeekdayOfMonth, id: \.self) { _ in
+                            ForEach(Array(0..<firstWeekdayOfMonth).map { -$0 - 1 }, id: \.self) { _ in
                                 Color.clear
                                     .aspectRatio(1, contentMode: .fit)
                             }
@@ -199,10 +181,33 @@ struct CalendarView: View {
                 }
             }
             .preferredColorScheme(.dark)
-            .navigationBarTitle("")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(monthYearString)
             .toolbarBackground(Color.black, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    // Month navigation
+                    HStack(spacing: 16) {
+                        Button(action: {
+                            withAnimation {
+                                currentDate = calendar.date(byAdding: .month, value: -1, to: currentDate) ?? currentDate
+                            }
+                        }) {
+                            Image(systemName: "chevron.left")
+                                .foregroundColor(.white)
+                        }
+                        
+                        Button(action: {
+                            withAnimation {
+                                currentDate = calendar.date(byAdding: .month, value: 1, to: currentDate) ?? currentDate
+                            }
+                        }) {
+                            Image(systemName: "chevron.right")
+                                .foregroundColor(.white)
+                        }
+                    }
+                }
+            }
         }
     }
     
@@ -341,3 +346,4 @@ struct SubscriptionIcon: View {
         }
     }
 }
+
