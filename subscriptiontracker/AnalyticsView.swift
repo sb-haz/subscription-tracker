@@ -40,7 +40,7 @@ struct AnalyticsView: View {
                                 StatCard(
                                     title: "Monthly",
                                     value: store.formatPrice(store.totalMonthlyCost),
-                                    color: .blue
+                                    color: .purple
                                 )
                             } else {
                                 StatCard(
@@ -176,6 +176,17 @@ struct MonthlySpendingChartView: View {
         store.getMonthlySpendingHistory(months: 12)
     }
 
+    private var chartColor: Color {
+        switch store.planetTheme {
+        case .sun:
+            return Color(red: 1.0, green: 0.5, blue: 0.2)
+        case .heart:
+            return Color(red: 1.0, green: 0.3, blue: 0.5)
+        case .moon:
+            return Color(red: 0.6, green: 0.7, blue: 1.0)
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Spending Trend")
@@ -188,7 +199,7 @@ struct MonthlySpendingChartView: View {
                     x: .value("Month", dataPoint.month, unit: .month),
                     y: .value("Amount", dataPoint.amount)
                 )
-                .foregroundStyle(Color.blue)
+                .foregroundStyle(chartColor)
                 .lineStyle(StrokeStyle(lineWidth: 3))
 
                 AreaMark(
@@ -197,7 +208,7 @@ struct MonthlySpendingChartView: View {
                 )
                 .foregroundStyle(
                     LinearGradient(
-                        colors: [Color.blue.opacity(0.3), Color.blue.opacity(0.0)],
+                        colors: [chartColor.opacity(0.3), chartColor.opacity(0.0)],
                         startPoint: .top,
                         endPoint: .bottom
                     )

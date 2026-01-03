@@ -20,121 +20,120 @@ struct SubscriptionListView: View {
             ZStack {
                 // Dark background
                 Color.black.ignoresSafeArea()
-                
-                VStack(spacing: 0) {
-                    // Spacer at top for navigation bar
-                    Spacer()
-                        .frame(height: 0)
-                    
-                    // Planet section
-                    VStack(spacing: 20) {
-                        PlanetView(theme: store.planetTheme)
-                            .padding(.top, 10)
-                        
-                        // Stats row - Subscription count left, Animated total right
-                        HStack(spacing: 30) {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("\(store.activeSubscriptions.count)")
-                                    .font(.title)
-                                    .fontWeight(.bold)
-                                    .foregroundColor(.white)
-                                
-                                // Category selector below count
-                                CategorySelectorView(store: store)
-                                    .padding(.top, 4)
-                            }
-                            
-                            Spacer()
-                            
-                            VStack(alignment: .trailing, spacing: 4) {
-                                if showingYearly {
-                                    Text(store.formatPrice(store.totalYearlyCost))
+
+                ScrollView {
+                    VStack(spacing: 0) {
+                        // Spacer at top for navigation bar
+                        Spacer()
+                            .frame(height: 0)
+
+                        // Planet section
+                        VStack(spacing: 20) {
+                            PlanetView(theme: store.planetTheme)
+                                .padding(.top, 10)
+
+                            // Stats row - Subscription count left, Animated total right
+                            HStack(spacing: 30) {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("\(store.activeSubscriptions.count)")
                                         .font(.title)
                                         .fontWeight(.bold)
                                         .foregroundColor(.white)
-                                        .transition(.opacity.combined(with: .scale))
-                                    Text("Yearly")
-                                        .font(.caption)
-                                        .foregroundColor(.gray)
-                                } else {
-                                    Text(store.formatPrice(store.totalMonthlyCost))
-                                        .font(.title)
-                                        .fontWeight(.bold)
-                                        .foregroundColor(.white)
-                                        .transition(.opacity.combined(with: .scale))
-                                    Text("Monthly")
-                                        .font(.caption)
-                                        .foregroundColor(.gray)
+
+                                    // Category selector below count
+                                    CategorySelectorView(store: store)
+                                        .padding(.top, 4)
                                 }
-                            }
-                        }
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 20)
-                        .padding(.top, 10)
-                        .animation(.easeInOut(duration: 0.5), value: showingYearly)
-                    }
-                    .background(Color.black)
-                    .onAppear {
-                        startAnimationTimer()
-                    }
-                    .onDisappear {
-                        stopAnimationTimer()
-                    }
-                    
-                    // Subscription list
-                    if store.subscriptions.isEmpty {
-                        Spacer()
-                        VStack(spacing: 12) {
-                            Image(systemName: "tray")
-                                .font(.system(size: 50))
-                                .foregroundColor(.gray)
-                            Text("No subscriptions yet")
-                                .font(.headline)
-                                .foregroundColor(.white)
-                            Text("Tap + to add your first subscription")
-                                .font(.caption)
-                                .foregroundColor(.gray)
-                        }
-                        Spacer()
-                    } else {
-                        VStack(spacing: 0) {
-                            // Active header with sort selector
-                            HStack {
-                                Text("Active")
-                                    .font(.headline)
-                                    .foregroundColor(.gray)
-                                
+
                                 Spacer()
-                                
-                                Menu {
-                                    ForEach(SortOption.allCases, id: \.self) { option in
-                                        Button(action: {
-                                            store.setSortOption(option)
-                                        }) {
-                                            HStack {
-                                                Text(option.rawValue)
-                                                if store.sortOption == option {
-                                                    Image(systemName: "checkmark")
-                                                }
-                                            }
-                                        }
-                                    }
-                                } label: {
-                                    HStack(spacing: 4) {
-                                        Text(store.sortOption.rawValue)
-                                            .font(.headline)
+
+                                VStack(alignment: .trailing, spacing: 4) {
+                                    if showingYearly {
+                                        Text(store.formatPrice(store.totalYearlyCost))
+                                            .font(.title)
+                                            .fontWeight(.bold)
+                                            .foregroundColor(.white)
+                                            .transition(.opacity.combined(with: .scale))
+                                        Text("Yearly")
+                                            .font(.caption)
                                             .foregroundColor(.gray)
-                                        Image(systemName: "arrow.up.arrow.down")
+                                    } else {
+                                        Text(store.formatPrice(store.totalMonthlyCost))
+                                            .font(.title)
+                                            .fontWeight(.bold)
+                                            .foregroundColor(.white)
+                                            .transition(.opacity.combined(with: .scale))
+                                        Text("Monthly")
                                             .font(.caption)
                                             .foregroundColor(.gray)
                                     }
                                 }
                             }
                             .padding(.horizontal, 20)
-                            .padding(.top, 16)
-                            .padding(.bottom, 12)
-                            
-                            ScrollView {
+                            .padding(.bottom, 20)
+                            .padding(.top, 10)
+                            .animation(.easeInOut(duration: 0.5), value: showingYearly)
+                        }
+                        .background(Color.black)
+                        .onAppear {
+                            startAnimationTimer()
+                        }
+                        .onDisappear {
+                            stopAnimationTimer()
+                        }
+
+                        // Subscription list
+                        if store.subscriptions.isEmpty {
+                            VStack(spacing: 12) {
+                                Image(systemName: "tray")
+                                    .font(.system(size: 50))
+                                    .foregroundColor(.gray)
+                                Text("No subscriptions yet")
+                                    .font(.headline)
+                                    .foregroundColor(.white)
+                                Text("Tap + to add your first subscription")
+                                    .font(.caption)
+                                    .foregroundColor(.gray)
+                            }
+                            .padding(.top, 60)
+                        } else {
+                            VStack(spacing: 0) {
+                                // Active header with sort selector
+                                HStack {
+                                    Text("Active")
+                                        .font(.headline)
+                                        .foregroundColor(.gray)
+
+                                    Spacer()
+
+                                    Menu {
+                                        ForEach(SortOption.allCases, id: \.self) { option in
+                                            Button(action: {
+                                                store.setSortOption(option)
+                                            }) {
+                                                HStack {
+                                                    Text(option.rawValue)
+                                                    if store.sortOption == option {
+                                                        Image(systemName: "checkmark")
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } label: {
+                                        HStack(spacing: 4) {
+                                            Text(store.sortOption.rawValue)
+                                                .font(.headline)
+                                                .foregroundColor(.gray)
+                                            Image(systemName: "arrow.up.arrow.down")
+                                                .font(.caption)
+                                                .foregroundColor(.gray)
+                                        }
+                                    }
+                                }
+                                .padding(.horizontal, 20)
+                                .padding(.top, 16)
+                                .padding(.bottom, 12)
+
                                 VStack(spacing: 12) {
                                     ForEach(store.activeSubscriptions) { subscription in
                                         NavigationLink(destination: SubscriptionDetailView(store: store, subscription: subscription)) {
@@ -145,10 +144,10 @@ struct SubscriptionListView: View {
                                 }
                                 .padding(.bottom, 20)
                             }
-                            .scrollIndicators(.hidden)
                         }
                     }
                 }
+                .scrollIndicators(.hidden)
             }
             .preferredColorScheme(.dark)
             .navigationBarTitle("")
@@ -218,10 +217,10 @@ struct SubscriptionListView: View {
 struct SubscriptionRowView: View {
     let subscription: Subscription
     @ObservedObject var store: SubscriptionStore
-    
+
     var body: some View {
         HStack(spacing: 16) {
-            // Initial circle
+            // Icon circle
             Circle()
                 .fill(
                     LinearGradient(
@@ -232,9 +231,15 @@ struct SubscriptionRowView: View {
                 )
                 .frame(width: 44, height: 44)
                 .overlay {
-                    Text(String(subscription.name.prefix(1).uppercased()))
-                        .font(.headline)
-                        .foregroundColor(.white)
+                    if ServiceIcons.hasIcon(for: subscription.name) {
+                        Image(systemName: ServiceIcons.icon(for: subscription.name))
+                            .font(.system(size: 20))
+                            .foregroundColor(.white)
+                    } else {
+                        Text(String(subscription.name.prefix(1).uppercased()))
+                            .font(.headline)
+                            .foregroundColor(.white)
+                    }
                 }
             
             VStack(alignment: .leading, spacing: 6) {

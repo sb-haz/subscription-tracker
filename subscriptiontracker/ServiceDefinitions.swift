@@ -6,10 +6,226 @@
 //
 
 import Foundation
+import SwiftUI
 
 struct ServiceDefinition {
     let name: String
     let category: String
+}
+
+struct ServiceIcons {
+    static func icon(for serviceName: String) -> String {
+        let iconMap: [String: String] = [
+            // Streaming
+            "Netflix": "play.tv.fill",
+            "Disney+": "play.tv.fill",
+            "Amazon Prime Video": "play.tv.fill",
+            "HBO Max": "play.tv.fill",
+            "Apple TV+": "tv.fill",
+            "Hulu": "play.tv.fill",
+            "Paramount+": "play.tv.fill",
+            "Peacock": "play.tv.fill",
+            "Now TV": "play.tv.fill",
+            "BritBox": "play.tv.fill",
+            "Crunchyroll": "play.tv.fill",
+            "Discovery+": "play.tv.fill",
+            "Showtime": "play.tv.fill",
+            "Starz": "play.tv.fill",
+            "YouTube Premium": "play.rectangle.fill",
+
+            // Music
+            "Spotify": "music.note",
+            "Apple Music": "music.note",
+            "YouTube Music": "music.note",
+            "Amazon Music": "music.note",
+            "Tidal": "music.note",
+            "Deezer": "music.note",
+
+            // Cloud Storage
+            "iCloud+": "icloud.fill",
+            "Google One": "externaldrive.fill.badge.icloud",
+            "Dropbox": "folder.fill",
+            "OneDrive": "externaldrive.fill",
+            "pCloud": "externaldrive.fill",
+
+            // Productivity
+            "Microsoft 365": "doc.text.fill",
+            "Google Workspace": "doc.text.fill",
+            "Notion": "note.text",
+            "Evernote": "note.text",
+            "Claude": "brain.head.profile",
+            "ChatGPT Plus": "brain.head.profile",
+            "Grammarly": "text.badge.checkmark",
+            "Todoist": "checklist",
+
+            // Software
+            "Adobe Creative Cloud": "paintbrush.fill",
+            "GitHub": "chevron.left.forwardslash.chevron.right",
+            "Cursor": "cursorarrow.rays",
+            "Figma": "square.on.circle.fill",
+            "Canva Pro": "photo.fill",
+            "Sketch": "pencil.and.outline",
+            "NordVPN": "network",
+            "ExpressVPN": "network",
+            "Surfshark": "network",
+            "1Password": "key.fill",
+            "LastPass": "key.fill",
+            "Dashlane": "key.fill",
+            "Zoom Pro": "video.fill",
+            "Slack": "message.fill",
+            "Dropbox Business": "folder.fill.badge.gearshape",
+            "Mailchimp": "envelope.fill",
+
+            // Gaming
+            "PlayStation Plus": "gamecontroller.fill",
+            "Xbox Game Pass": "gamecontroller.fill",
+            "Nintendo Switch Online": "gamecontroller.fill",
+            "EA Play": "gamecontroller.fill",
+            "Ubisoft+": "gamecontroller.fill",
+
+            // Entertainment
+            "Audible": "headphones",
+            "Kindle Unlimited": "book.fill",
+            "ESPN+": "sportscourt.fill",
+            "DAZN": "sportscourt.fill",
+            "NFL Game Pass": "football.fill",
+            "NBA League Pass": "basketball.fill",
+            "WWE Network": "figure.wrestling",
+            "Twitch Turbo": "play.rectangle.fill",
+            "Patreon": "heart.fill",
+            "OnlyFans": "heart.circle.fill",
+
+            // News
+            "New York Times": "newspaper.fill",
+            "The Economist": "newspaper.fill",
+            "Medium": "newspaper.fill",
+            "Wall Street Journal": "newspaper.fill",
+            "Washington Post": "newspaper.fill",
+
+            // Fitness & Gyms
+            "Peloton": "figure.indoor.cycle",
+            "Apple Fitness+": "figure.run",
+            "Strava": "figure.run",
+            "MyFitnessPal Premium": "chart.bar.fill",
+            "Calm": "brain.head.profile",
+            "Headspace": "brain.head.profile",
+            "PureGym": "dumbbell.fill",
+            "The Gym Group": "dumbbell.fill",
+            "David Lloyd": "dumbbell.fill",
+            "Virgin Active": "dumbbell.fill",
+            "Nuffield Health": "dumbbell.fill",
+            "Fitness First": "dumbbell.fill",
+            "Anytime Fitness UK": "dumbbell.fill",
+            "Anytime Fitness": "dumbbell.fill",
+            "Bannatyne": "dumbbell.fill",
+            "Everyone Active": "dumbbell.fill",
+            "Better Leisure": "dumbbell.fill",
+            "Planet Fitness": "dumbbell.fill",
+            "LA Fitness": "dumbbell.fill",
+            "24 Hour Fitness": "dumbbell.fill",
+            "Equinox": "dumbbell.fill",
+            "Gold's Gym": "dumbbell.fill",
+            "Crunch Fitness": "dumbbell.fill",
+            "Life Time Fitness": "dumbbell.fill",
+            "Orangetheory Fitness": "dumbbell.fill",
+            "CrossFit": "dumbbell.fill",
+            "SoulCycle": "figure.indoor.cycle",
+            "Barry's Bootcamp": "dumbbell.fill",
+
+            // Food & Delivery
+            "Uber Eats Pass": "bag.fill",
+            "DoorDash DashPass": "bag.fill",
+            "Grubhub+": "bag.fill",
+            "HelloFresh": "takeoutbag.and.cup.and.straw.fill",
+            "Blue Apron": "takeoutbag.and.cup.and.straw.fill",
+            "Gousto": "takeoutbag.and.cup.and.straw.fill",
+            "Mindful Chef": "takeoutbag.and.cup.and.straw.fill",
+            "Deliveroo Plus": "bag.fill",
+            "Just Eat Premium": "bag.fill",
+            "EveryPlate": "takeoutbag.and.cup.and.straw.fill",
+            "Tesco Delivery Saver": "cart.fill",
+            "Sainsbury's Delivery Pass": "cart.fill",
+            "Ocado Smart Pass": "cart.fill",
+            "Asda Delivery Pass": "cart.fill",
+            "Amazon Fresh": "cart.fill",
+            "Instacart+": "cart.fill",
+
+            // Car & Insurance
+            "AAA Membership": "car.fill",
+            "RAC Breakdown Cover": "car.fill",
+            "AA Breakdown Cover": "car.fill",
+            "Green Flag": "car.fill",
+            "Car Insurance": "car.fill",
+            "Tesla Premium Connectivity": "bolt.car.fill",
+            "Geico": "shield.fill",
+            "State Farm": "shield.fill",
+            "Progressive": "shield.fill",
+            "Allstate": "shield.fill",
+
+            // Phone Bills
+            "Verizon": "antenna.radiowaves.left.and.right",
+            "AT&T": "antenna.radiowaves.left.and.right",
+            "T-Mobile": "antenna.radiowaves.left.and.right",
+            "Sprint": "antenna.radiowaves.left.and.right",
+            "Mint Mobile": "antenna.radiowaves.left.and.right",
+            "Cricket Wireless": "antenna.radiowaves.left.and.right",
+            "Metro by T-Mobile": "antenna.radiowaves.left.and.right",
+            "Boost Mobile": "antenna.radiowaves.left.and.right",
+            "Visible": "antenna.radiowaves.left.and.right",
+            "Google Fi": "antenna.radiowaves.left.and.right",
+            "VOXI": "antenna.radiowaves.left.and.right",
+            "Three": "antenna.radiowaves.left.and.right",
+            "EE": "antenna.radiowaves.left.and.right",
+            "O2": "antenna.radiowaves.left.and.right",
+            "Vodafone": "antenna.radiowaves.left.and.right",
+            "Giffgaff": "antenna.radiowaves.left.and.right",
+            "Virgin Mobile": "antenna.radiowaves.left.and.right",
+            "BT Mobile": "antenna.radiowaves.left.and.right",
+            "Sky Mobile": "antenna.radiowaves.left.and.right",
+            "Tesco Mobile": "antenna.radiowaves.left.and.right",
+            "Smarty": "antenna.radiowaves.left.and.right",
+            "iD Mobile": "antenna.radiowaves.left.and.right",
+            "Lebara": "antenna.radiowaves.left.and.right",
+            "Lycamobile": "antenna.radiowaves.left.and.right",
+            "Orange": "antenna.radiowaves.left.and.right",
+            "Deutsche Telekom": "antenna.radiowaves.left.and.right",
+            "SFR": "antenna.radiowaves.left.and.right",
+            "Bouygues Telecom": "antenna.radiowaves.left.and.right",
+            "Free Mobile": "antenna.radiowaves.left.and.right",
+            "KPN": "antenna.radiowaves.left.and.right",
+            "Swisscom": "antenna.radiowaves.left.and.right",
+            "Telefonica": "antenna.radiowaves.left.and.right",
+            "Wind Tre": "antenna.radiowaves.left.and.right",
+
+            // Dating Apps
+            "Tinder Gold": "heart.fill",
+            "Tinder Plus": "heart.fill",
+            "Tinder Platinum": "heart.fill",
+            "Bumble Premium": "heart.fill",
+            "Bumble Boost": "heart.fill",
+            "Hinge+": "heart.fill",
+            "Match.com": "heart.fill",
+            "eHarmony": "heart.fill",
+            "OkCupid Premium": "heart.fill",
+            "Plenty of Fish Premium": "heart.fill",
+            "Coffee Meets Bagel": "heart.fill",
+            "The League": "heart.fill",
+            "Raya": "heart.fill",
+            "Grindr XTRA": "heart.fill",
+            "Her Premium": "heart.fill",
+
+            // Travel
+            "Priority Pass": "airplane",
+            "AAA Travel": "airplane",
+            "Airbnb Plus": "house.fill",
+        ]
+
+        return iconMap[serviceName] ?? ""
+    }
+
+    static func hasIcon(for serviceName: String) -> Bool {
+        return !icon(for: serviceName).isEmpty
+    }
 }
 
 struct ServiceDefinitions {

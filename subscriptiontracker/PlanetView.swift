@@ -83,7 +83,7 @@ struct PlanetView: View {
     }
     
     private var heartSizes: [CGFloat] {
-        [16, 18, 20, 22]
+        [22, 24, 26, 28]
     }
     
     @ViewBuilder
@@ -169,43 +169,43 @@ struct HeartShape: Shape {
         var path = Path()
         let width = rect.width
         let height = rect.height
-        
+
         // Scale to fit nicely
         let scale: CGFloat = min(width, height) / 24.0
         let xOffset = width / 2
         let yOffset = height / 2
-        
-        // Classic heart shape coordinates (scaled)
+
+        // Wider heart shape coordinates (scaled)
         path.move(to: CGPoint(x: xOffset, y: yOffset + 5 * scale))
-        
-        // Left curve (left lobe)
+
+        // Left curve (left lobe) - made wider
         path.addCurve(
-            to: CGPoint(x: xOffset - 6 * scale, y: yOffset - 7 * scale),
-            control1: CGPoint(x: xOffset - 5 * scale, y: yOffset + 2 * scale),
-            control2: CGPoint(x: xOffset - 6 * scale, y: yOffset - 3 * scale)
+            to: CGPoint(x: xOffset - 7.5 * scale, y: yOffset - 7 * scale),
+            control1: CGPoint(x: xOffset - 6 * scale, y: yOffset + 2 * scale),
+            control2: CGPoint(x: xOffset - 7.5 * scale, y: yOffset - 3 * scale)
         )
-        
-        // Left top curve
+
+        // Left top curve - made wider
         path.addCurve(
             to: CGPoint(x: xOffset, y: yOffset - 9 * scale),
-            control1: CGPoint(x: xOffset - 6 * scale, y: yOffset - 11 * scale),
-            control2: CGPoint(x: xOffset - 3 * scale, y: yOffset - 11 * scale)
+            control1: CGPoint(x: xOffset - 7.5 * scale, y: yOffset - 11 * scale),
+            control2: CGPoint(x: xOffset - 3.5 * scale, y: yOffset - 11 * scale)
         )
-        
-        // Right top curve
+
+        // Right top curve - made wider
         path.addCurve(
-            to: CGPoint(x: xOffset + 6 * scale, y: yOffset - 7 * scale),
-            control1: CGPoint(x: xOffset + 3 * scale, y: yOffset - 11 * scale),
-            control2: CGPoint(x: xOffset + 6 * scale, y: yOffset - 11 * scale)
+            to: CGPoint(x: xOffset + 7.5 * scale, y: yOffset - 7 * scale),
+            control1: CGPoint(x: xOffset + 3.5 * scale, y: yOffset - 11 * scale),
+            control2: CGPoint(x: xOffset + 7.5 * scale, y: yOffset - 11 * scale)
         )
-        
-        // Right curve (right lobe)
+
+        // Right curve (right lobe) - made wider
         path.addCurve(
             to: CGPoint(x: xOffset, y: yOffset + 5 * scale),
-            control1: CGPoint(x: xOffset + 6 * scale, y: yOffset - 3 * scale),
-            control2: CGPoint(x: xOffset + 5 * scale, y: yOffset + 2 * scale)
+            control1: CGPoint(x: xOffset + 7.5 * scale, y: yOffset - 3 * scale),
+            control2: CGPoint(x: xOffset + 6 * scale, y: yOffset + 2 * scale)
         )
-        
+
         path.closeSubpath()
         return path
     }

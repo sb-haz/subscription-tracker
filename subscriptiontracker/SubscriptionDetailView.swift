@@ -55,10 +55,16 @@ struct SubscriptionDetailView: View {
                                     )
                                     .frame(width: 60, height: 60)
                                     .overlay {
-                                        Text(String(subscription.name.prefix(1).uppercased()))
-                                            .font(.title)
-                                            .fontWeight(.bold)
-                                            .foregroundColor(.white)
+                                        if ServiceIcons.hasIcon(for: subscription.name) {
+                                            Image(systemName: ServiceIcons.icon(for: subscription.name))
+                                                .font(.system(size: 28))
+                                                .foregroundColor(.white)
+                                        } else {
+                                            Text(String(subscription.name.prefix(1).uppercased()))
+                                                .font(.title)
+                                                .fontWeight(.bold)
+                                                .foregroundColor(.white)
+                                        }
                                     }
                                 
                                 VStack(alignment: .leading, spacing: 4) {

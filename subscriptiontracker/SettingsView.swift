@@ -49,7 +49,7 @@ struct SettingsView: View {
                         .background(Color(red: 0.1, green: 0.1, blue: 0.1))
                         .cornerRadius(12)
                         .padding(.horizontal, 20)
-                        .onChange(of: store.planetTheme) { oldValue, newValue in
+                        .onChange(of: store.planetTheme) { newValue in
                             store.setPlanetTheme(newValue)
                         }
                         
@@ -69,7 +69,7 @@ struct SettingsView: View {
                         .background(Color(red: 0.1, green: 0.1, blue: 0.1))
                         .cornerRadius(12)
                         .padding(.horizontal, 20)
-                        .onChange(of: store.selectedCurrency) { oldValue, newValue in
+                        .onChange(of: store.selectedCurrency) { newValue in
                             store.setCurrency(newValue)
                         }
 

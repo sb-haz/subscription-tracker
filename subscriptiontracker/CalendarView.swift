@@ -318,66 +318,31 @@ struct CalendarDayCell: View {
 struct SubscriptionIcon: View {
     let subscription: Subscription
     @ObservedObject var store: SubscriptionStore
-    
-    private var iconColor: Color {
-        // Different colors based on subscription name for visual distinction
-        let name = subscription.name.lowercased()
-        if name.contains("youtube") {
-            return .red
-        } else if name.contains("icloud") || name.contains("cloud") {
-            return .blue
-        } else if name.contains("voxi") || name.contains("v") {
-            return .white
-        } else if name.contains("claude") {
-            return .orange
-        } else if name.contains("cursor") {
-            return .purple
-        } else {
-            return .purple
-        }
-    }
-    
-    private var iconSymbol: String? {
-        // Return SF Symbol if available, otherwise nil
-        let name = subscription.name.lowercased()
-        if name.contains("youtube") {
-            return "play.rectangle.fill"
-        } else if name.contains("icloud") || name.contains("cloud") {
-            return "cloud.fill"
-        } else {
-            return nil
-        }
-    }
-    
+
     var body: some View {
-        Group {
-            if let symbol = iconSymbol {
-                // Use SF Symbol for known services
-                Image(systemName: symbol)
-                    .font(.system(size: 14))
-                    .foregroundColor(iconColor)
-                    .frame(width: 20, height: 20)
-            } else {
-                // Use initial letter in a circle
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color.purple.opacity(0.7),
-                                Color.pink.opacity(0.7)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(width: 20, height: 20)
-                    .overlay {
-                        Text(String(subscription.name.prefix(1).uppercased()))
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundColor(.white)
-                    }
+        Circle()
+            .fill(
+                LinearGradient(
+                    colors: [
+                        Color.purple.opacity(0.7),
+                        Color.pink.opacity(0.7)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .frame(width: 20, height: 20)
+            .overlay {
+                if ServiceIcons.hasIcon(for: subscription.name) {
+                    Image(systemName: ServiceIcons.icon(for: subscription.name))
+                        .font(.system(size: 10))
+                        .foregroundColor(.white)
+                } else {
+                    Text(String(subscription.name.prefix(1).uppercased()))
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(.white)
+                }
             }
-        }
     }
 }
 

@@ -22,70 +22,155 @@ struct AddSubscriptionView: View {
     var body: some View {
         NavigationView {
             ZStack {
-                Color.black.ignoresSafeArea()
-                
-                Form {
-                    Section(header: Text("Subscription Details")
-                        .foregroundColor(.gray)) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            TextField("Name", text: $name)
-                                .foregroundColor(.white)
-                                .focused($nameFieldFocused)
-                                .onChange(of: name) { oldValue, newValue in
-                                    suggestions = ServiceDefinitions.search(query: newValue)
-                                    showingSuggestions = !suggestions.isEmpty && nameFieldFocused
-                                }
-                                .onChange(of: nameFieldFocused) { oldValue, newValue in
-                                    if newValue {
-                                        suggestions = ServiceDefinitions.search(query: name)
-                                        showingSuggestions = !suggestions.isEmpty
-                                    } else {
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                                            showingSuggestions = false
-                                        }
-                                    }
-                                }
+                // Dark purple gradient background
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.2, green: 0.1, blue: 0.3),
+                        Color(red: 0.15, green: 0.05, blue: 0.25)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
 
-                            if showingSuggestions {
-                                VStack(spacing: 1) {
-                                    ForEach(suggestions, id: \.name) { service in
-                                        SuggestionRow(service: service) {
-                                            name = service.name
-                                            category = service.category
-                                            showingSuggestions = false
-                                            nameFieldFocused = false
-                                        }
-                                    }
-                                }
-                                .background(Color(red: 0.1, green: 0.1, blue: 0.1))
-                                .cornerRadius(8)
-                                .padding(.top, 4)
+                ScrollView {
+                    VStack(spacing: 20) {
+                        // Header
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Add Subscription")
+                                    .font(.title2)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(.white)
+                                Text("Track your spending")
+                                    .font(.caption)
+                                    .foregroundColor(.gray)
+                            }
+                            Spacer()
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 20)
+                        .onAppear {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                nameFieldFocused = true
                             }
                         }
 
-                        DatePicker("Start Date", selection: $startDate, displayedComponents: .date)
-                            .foregroundColor(.white)
-                        
-                        TextField("Monthly Price", text: $monthlyPrice)
-                            .keyboardType(.decimalPad)
-                            .foregroundColor(.white)
-                        
-                        Picker("Category", selection: $category) {
-                            Text("Select Category").tag("")
-                            ForEach(Categories.all, id: \.self) { cat in
-                                Text(cat).tag(cat)
+                        // Subscription details card
+                        VStack(alignment: .leading, spacing: 20) {
+                            Text("Subscription Details")
+                                .font(.headline)
+                                .foregroundColor(.gray)
+
+                            VStack(alignment: .leading, spacing: 16) {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("Name")
+                                        .font(.caption)
+                                        .foregroundColor(.gray)
+
+                                    TextField("Netflix, Spotify, etc.", text: $name)
+                                        .foregroundColor(.white)
+                                        .padding(12)
+                                        .background(Color(red: 0.2, green: 0.1, blue: 0.3))
+                                        .cornerRadius(8)
+                                        .focused($nameFieldFocused)
+                                        .onChange(of: name) { newValue in
+                                            suggestions = ServiceDefinitions.search(query: newValue)
+                                            showingSuggestions = !suggestions.isEmpty && nameFieldFocused
+                                        }
+                                        .onChange(of: nameFieldFocused) { newValue in
+                                            if newValue {
+                                                suggestions = ServiceDefinitions.search(query: name)
+                                                showingSuggestions = !suggestions.isEmpty
+                                            } else {
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                                                    showingSuggestions = false
+                                                }
+                                            }
+                                        }
+
+                                    if showingSuggestions {
+                                        VStack(spacing: 1) {
+                                            ForEach(suggestions, id: \.name) { service in
+                                                SuggestionRow(service: service) {
+                                                    name = service.name
+                                                    category = service.category
+                                                    showingSuggestions = false
+                                                    nameFieldFocused = false
+                                                }
+                                            }
+                                        }
+                                        .background(Color(red: 0.2, green: 0.1, blue: 0.3))
+                                        .cornerRadius(8)
+                                    }
+                                }
+
+                                Divider()
+                                    .background(Color.gray.opacity(0.3))
+
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("Monthly Price")
+                                        .font(.caption)
+                                        .foregroundColor(.gray)
+
+                                    TextField("0.00", text: $monthlyPrice)
+                                        .keyboardType(.decimalPad)
+                                        .foregroundColor(.white)
+                                        .padding(12)
+                                        .background(Color(red: 0.2, green: 0.1, blue: 0.3))
+                                        .cornerRadius(8)
+                                }
+
+                                Divider()
+                                    .background(Color.gray.opacity(0.3))
+
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("Start Date")
+                                        .font(.caption)
+                                        .foregroundColor(.gray)
+
+                                    DatePicker("", selection: $startDate, displayedComponents: .date)
+                                        .datePickerStyle(.compact)
+                                        .foregroundColor(.white)
+                                        .padding(8)
+                                        .background(Color(red: 0.2, green: 0.1, blue: 0.3))
+                                        .cornerRadius(8)
+                                }
+
+                                Divider()
+                                    .background(Color.gray.opacity(0.3))
+
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("Category")
+                                        .font(.caption)
+                                        .foregroundColor(.gray)
+
+                                    Picker("Category", selection: $category) {
+                                        Text("Select Category").tag("")
+                                        ForEach(Categories.all, id: \.self) { cat in
+                                            Text(cat).tag(cat)
+                                        }
+                                    }
+                                    .foregroundColor(.white)
+                                    .padding(8)
+                                    .background(Color(red: 0.2, green: 0.1, blue: 0.3))
+                                    .cornerRadius(8)
+                                }
                             }
                         }
-                        .foregroundColor(.white)
+                        .padding(20)
+                        .background(Color(red: 0.25, green: 0.15, blue: 0.35))
+                        .cornerRadius(16)
+                        .padding(.horizontal, 20)
+
+                        Spacer(minLength: 100)
                     }
-                    .listRowBackground(Color(red: 0.15, green: 0.15, blue: 0.15))
                 }
-                .scrollContentBackground(.hidden)
             }
             .preferredColorScheme(.dark)
-            .navigationTitle("Add Subscription")
+            .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color.black, for: .navigationBar)
+            .toolbarBackground(Color.clear, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
@@ -100,6 +185,42 @@ struct AddSubscriptionView: View {
                     }
                     .disabled(!isFormValid)
                     .foregroundColor(isFormValid ? .white : .gray)
+                }
+            }
+            .overlay(alignment: .bottom) {
+                // Save button at bottom
+                if isFormValid {
+                    Button(action: {
+                        saveSubscription()
+                    }) {
+                        Text("Add Subscription")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(
+                                LinearGradient(
+                                    colors: [Color.purple, Color.purple.opacity(0.8)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .cornerRadius(12)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 40)
+                    .background(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.2, green: 0.1, blue: 0.3).opacity(0),
+                                Color(red: 0.2, green: 0.1, blue: 0.3)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: 150)
+                        .blur(radius: 10)
+                    )
                 }
             }
         }
@@ -130,7 +251,30 @@ struct SuggestionRow: View {
 
     var body: some View {
         Button(action: onTap) {
-            HStack {
+            HStack(spacing: 12) {
+                // Icon
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.purple.opacity(0.6), Color.pink.opacity(0.6)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 32, height: 32)
+                    .overlay {
+                        if ServiceIcons.hasIcon(for: service.name) {
+                            Image(systemName: ServiceIcons.icon(for: service.name))
+                                .font(.system(size: 16))
+                                .foregroundColor(.white)
+                        } else {
+                            Text(String(service.name.prefix(1).uppercased()))
+                                .font(.caption)
+                                .fontWeight(.bold)
+                                .foregroundColor(.white)
+                        }
+                    }
+
                 Text(service.name)
                     .foregroundColor(.white)
                 Spacer()

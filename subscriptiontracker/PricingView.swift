@@ -28,37 +28,37 @@ struct PricingView: View {
             ScrollView {
                 VStack(spacing: 32) {
                     // Header
-                    VStack(spacing: 16) {
+                    VStack(spacing: 12) {
                         PlanetView(theme: store.planetTheme)
-                            .scaleEffect(0.8)
-                        
+                            .scaleEffect(0.7)
+
                         Text("Upgrade to Premium")
-                            .font(.largeTitle)
-                            .fontWeight(.bold)
+                            .font(.title2)
+                            .fontWeight(.semibold)
                             .foregroundColor(.white)
-                        
+
                         Text("Unlock all features forever")
-                            .font(.title3)
+                            .font(.subheadline)
                             .foregroundColor(.gray)
                     }
-                    .padding(.top, 40)
+                    .padding(.top, 30)
                     
                     // Pricing card
-                    VStack(spacing: 24) {
-                        VStack(spacing: 12) {
+                    VStack(spacing: 20) {
+                        VStack(spacing: 8) {
                             Text("Lifetime")
-                                .font(.title)
-                                .fontWeight(.bold)
+                                .font(.headline)
+                                .fontWeight(.semibold)
                                 .foregroundColor(.white)
-                            
+
                             HStack(alignment: .firstTextBaseline, spacing: 4) {
                                 Text(store.formatPrice(9.0))
-                                    .font(.system(size: 56, weight: .bold))
+                                    .font(.system(size: 42, weight: .bold))
                                     .foregroundColor(.white)
                             }
-                            
+
                             Text("Pay once and enjoy forever")
-                                .font(.headline)
+                                .font(.subheadline)
                                 .foregroundColor(.gray)
                         }
                         
@@ -66,25 +66,26 @@ struct PricingView: View {
                             .background(Color.gray.opacity(0.3))
                         
                         // Features
-                        VStack(alignment: .leading, spacing: 16) {
+                        VStack(alignment: .leading, spacing: 12) {
                             FeatureRow(icon: "checkmark.circle.fill", text: "Unlimited subscriptions")
                             FeatureRow(icon: "checkmark.circle.fill", text: "Advanced analytics & insights")
                             FeatureRow(icon: "checkmark.circle.fill", text: "Export & backup data")
                             FeatureRow(icon: "checkmark.circle.fill", text: "Priority support")
                             FeatureRow(icon: "checkmark.circle.fill", text: "All future features included")
                         }
-                        .padding(.vertical, 8)
-                        
+                        .padding(.vertical, 4)
+
                         // Purchase button
                         Button(action: {
                             // Handle purchase
                             dismiss()
                         }) {
                             Text("Upgrade Now")
-                                .font(.headline)
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
                                 .foregroundColor(.white)
                                 .frame(maxWidth: .infinity)
-                                .padding()
+                                .padding(.vertical, 14)
                                 .background(
                                     LinearGradient(
                                         colors: [
@@ -95,11 +96,11 @@ struct PricingView: View {
                                         endPoint: .trailing
                                     )
                                 )
-                                .cornerRadius(16)
+                                .cornerRadius(12)
                         }
-                        .padding(.top, 8)
+                        .padding(.top, 4)
                     }
-                    .padding(28)
+                    .padding(24)
                     .background(
                         RoundedRectangle(cornerRadius: 24)
                             .fill(Color(red: 0.25, green: 0.15, blue: 0.35))
@@ -140,17 +141,17 @@ struct PricingView: View {
 struct FeatureRow: View {
     let icon: String
     let text: String
-    
+
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Image(systemName: icon)
                 .foregroundColor(.green)
-                .font(.title3)
-            
-            Text(text)
                 .font(.body)
+
+            Text(text)
+                .font(.subheadline)
                 .foregroundColor(.white)
-            
+
             Spacer()
         }
     }
